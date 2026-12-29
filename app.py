@@ -149,8 +149,7 @@ df = df.rename(columns={
     "spread_close-open": "spread_close_open"
 })
 
-
-    missing_columns = [
+  missing_columns = [
         col for col in REQUIRED_COLUMNS
         if col not in df.columns
     ]
