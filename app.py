@@ -89,6 +89,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+
 # ==========================================================
 # 3. COMPANY CSV FILES
 # ==========================================================
@@ -96,12 +97,12 @@ st.markdown("""
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 STOCK_FILES = {
-    "Bajaj Auto": "bajaj_auto.csv",
-    "Eicher Motors": "eicher_motors.csv",
-    "Hero MotoCorp": "hero_motocorp.csv",
-    "Infosys": "infosys.csv",
-    "TCS": "tcs.csv",
-    "TVS Motors": "tvs_motors.csv"
+    "Bajaj Auto": "Bajaj Auto.csv",
+    "Eicher Motors": "Eicher Motors.csv",
+    "Hero MotoCorp": "Hero Motocorp.csv",
+    "Infosys": "Infosys.csv",
+    "TCS": "TCS.csv",
+    "TVS Motors": "TVS Motors.csv"
 }
 
 
