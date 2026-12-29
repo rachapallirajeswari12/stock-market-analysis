@@ -123,6 +123,7 @@ REQUIRED_COLUMNS = [
 ]
 
 
+
 # ==========================================================
 # 4. DATA LOADING FUNCTION
 # ==========================================================
@@ -132,31 +133,47 @@ def load_stock_data(file_path):
 
     df = pd.read_csv(file_path)
 
+    # Standardize CSV column names
     df.columns = (
         df.columns
         .str.strip()
         .str.lower()
-        .str.replace(" ", "_")
+        .str.replace(r"[^a-z0-9]+", "_", regex=True)
+        .str.strip("_")
     )
-    
-# Map original CSV column names to standard names
-df = df.rename(columns={
-    "no.of_shares": "no_of_shares",
-    "no._of_trades": "no_of_trades",
-    "total_turnover_(rs.)": "total_turnover",
-    "%_deli._qty_to_traded_qty": "delivery_percentage",
-    "spread_high-low": "spread_high_low",
-    "spread_close-open": "spread_close_open"
-})
 
-  missing_columns = [
+    # Map original CSV columns to required names
+    column_mapping = {
+        "symbol": "symbol",
+        "series": "series",
+        "date": "date",
+        "prev_close": "prev_close",
+        "open_price": "open_price",
+        "high_price": "high_price",
+        "low_price": "low_price",
+        "last_price": "last_price",
+        "close_price": "close_price",
+        "average_price": "wap",
+        "no_of_shares": "no_of_shares",
+        "no_of_trades": "no_of_trades",
+        "total_turnover": "total_turnover",
+        "deliverable_qty": "deliverable_quantity",
+        "percent_deli_qty_to_traded_qty": "delivery_percentage",
+        "spread_high_low": "spread_high_low",
+        "spread_close_open": "spread_close_open"
+    }
+
+    df = df.rename(columns=column_mapping)
+
+    missing_columns = [
         col for col in REQUIRED_COLUMNS
         if col not in df.columns
     ]
 
     if missing_columns:
         raise ValueError(
-            f"Missing columns: {missing_columns}"
+            f"Missing columns: {missing_columns}. "
+            f"Available columns: {list(df.columns)}"
         )
 
     df["date"] = pd.to_datetime(
@@ -175,7 +192,9 @@ df = df.rename(columns={
             errors="coerce"
         )
 
-    df = df.dropna(subset=["date"])
+    df = df.dropna(
+        subset=["date", "open_price", "close_price"]
+    )
 
     df = df.sort_values(
         "date"
