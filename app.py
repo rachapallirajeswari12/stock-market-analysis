@@ -138,6 +138,17 @@ def load_stock_data(file_path):
         .str.lower()
         .str.replace(" ", "_")
     )
+    
+# Map original CSV column names to standard names
+df = df.rename(columns={
+    "no.of_shares": "no_of_shares",
+    "no._of_trades": "no_of_trades",
+    "total_turnover_(rs.)": "total_turnover",
+    "%_deli._qty_to_traded_qty": "delivery_percentage",
+    "spread_high-low": "spread_high_low",
+    "spread_close-open": "spread_close_open"
+})
+
 
     missing_columns = [
         col for col in REQUIRED_COLUMNS
