@@ -333,14 +333,25 @@ st.markdown("---")
 # 8. CHECK DATA AVAILABILITY
 # ==========================================================
 
+
 if not stock_data:
 
-    st.error(
-        "No stock CSV files were loaded. "
-        "Please check your CSV files and app.py folder."
-    )
+    st.error("No stock CSV files were loaded.")
+
+    st.subheader("Diagnostic Information")
+
+    st.write("App folder:", BASE_DIR)
+
+    st.write("Files available in app folder:")
+    st.write(os.listdir(BASE_DIR))
+
+    st.subheader("CSV Loading Errors")
+
+    for error in load_errors:
+        st.error(error)
 
     st.stop()
+
 
 
 # ==========================================================
