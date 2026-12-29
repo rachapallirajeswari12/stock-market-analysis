@@ -1,73 +1,111 @@
 
+# ==========================================================
+# STOCK MARKET ANALYTICS
+# Six-Company Stock Performance & Trading Analytics
+# Developed by Rachapalli Rajeswari
+# ==========================================================
+
+import os
 import streamlit as st
 import pandas as pd
-import psycopg2
 import plotly.express as px
 import plotly.graph_objects as go
 
-# --------------------------------------------------
-# PAGE CONFIGURATION
-# --------------------------------------------------
+
+# ==========================================================
+# 1. PAGE CONFIGURATION
+# ==========================================================
+
 st.set_page_config(
-    page_title="Stock Market Analysis | Rajeswari",
+    page_title="Stock Market Analytics",
     page_icon="📈",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="wide"
 )
 
-# --------------------------------------------------
-# CUSTOM STYLE: TITLE BAR, NAVIGATION, FOOTER
-# --------------------------------------------------
+
+# ==========================================================
+# 2. CUSTOM CSS
+# ==========================================================
+
 st.markdown("""
 <style>
+
 .main-title {
-    background: linear-gradient(90deg, #123456, #167D9A);
-    color: white;
-    padding: 25px;
-    border-radius: 12px;
+    font-size: 40px;
+    font-weight: 800;
+    color: #17365D;
     text-align: center;
+    letter-spacing: 1.5px;
+    line-height: 1.4;
+    margin-top: 15px;
+    margin-bottom: 8px;
+}
+
+.sub-title {
+    font-size: 21px;
+    font-weight: 500;
+    color: #334155;
+    text-align: center;
+    letter-spacing: 0px;
+    line-height: 1.5;
+    margin-top: 5px;
+    margin-bottom: 10px;
+}
+
+.tagline {
+    font-size: 15px;
+    font-weight: 400;
+    color: #64748b;
+    text-align: center;
+    letter-spacing: 0px;
+    line-height: 1.6;
     margin-bottom: 12px;
 }
-.main-title h1 {
-    color: white;
-    margin: 0;
-    font-size: 34px;
+
+.author {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2563EB;
+    text-align: center;
+    margin-bottom: 22px;
 }
-.main-title p {
-    color: #EAF6FF;
-    margin: 8px 0 0 0;
-    font-size: 16px;
-}
+
 .section-title {
-    color: #167D9A;
-    font-size: 23px;
-    font-weight: bold;
-    padding-bottom: 6px;
-    border-bottom: 2px solid #167D9A;
+    font-size: 24px;
+    font-weight: 700;
+    color: #1f4e79;
+    margin-bottom: 12px;
 }
+
 .footer {
     text-align: center;
-    color: gray;
-    padding: 20px;
-    margin-top: 30px;
-    border-top: 1px solid #DDDDDD;
+    color: #64748b;
+    padding: 22px;
+    font-size: 13px;
+    line-height: 2;
 }
+
 </style>
 """, unsafe_allow_html=True)
 
-# --------------------------------------------------
-# STOCK TABLES
-# --------------------------------------------------
-STOCK_TABLES = {
-    "Bajaj Auto": "bajaj_auto",
-    "Eicher Motors": "eicher_motors",
-    "Hero MotoCorp": "hero_motocorp",
-    "Infosys": "infosys",
-    "TCS": "tcs",
-    "TVS Motors": "tvs_motors"
+
+# ==========================================================
+# 3. COMPANY CSV FILES
+# ==========================================================
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+STOCK_FILES = {
+    "Bajaj Auto": "bajaj_auto.csv",
+    "Eicher Motors": "eicher_motors.csv",
+    "Hero MotoCorp": "hero_motocorp.csv",
+    "Infosys": "infosys.csv",
+    "TCS": "tcs.csv",
+    "TVS Motors": "tvs_motors.csv"
 }
 
-COLUMNS = [
+
+REQUIRED_COLUMNS = [
     "date",
     "open_price",
     "high_price",
@@ -83,72 +121,130 @@ COLUMNS = [
     "spread_close_open"
 ]
 
-# --------------------------------------------------
-# DATABASE CONNECTION
-# --------------------------------------------------
-def get_connection(host, port, database, username, password):
-    return psycopg2.connect(
-        host=host,
-        port=int(port),
-        dbname=database,
-        user=username,
-        password=password,
-        connect_timeout=10
+
+# ==========================================================
+# 4. DATA LOADING FUNCTION
+# ==========================================================
+
+@st.cache_data
+def load_stock_data(file_path):
+
+    df = pd.read_csv(file_path)
+
+    df.columns = (
+        df.columns
+        .str.strip()
+        .str.lower()
+        .str.replace(" ", "_")
     )
 
+    missing_columns = [
+        col for col in REQUIRED_COLUMNS
+        if col not in df.columns
+    ]
 
-def load_stock_data(connection, table_name):
-    column_sql = ", ".join(f'"{column}"' for column in COLUMNS)
-
-    query = f"""
-        SELECT {column_sql}
-        FROM "{table_name}"
-        ORDER BY "date"
-    """
-
-    df = pd.read_sql_query(query, connection)
-
-    if not df.empty:
-        df["date"] = pd.to_datetime(df["date"], errors="coerce")
-
-        numeric_columns = [
-            col for col in COLUMNS
-            if col != "date"
-        ]
-
-        for col in numeric_columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
-
-        df["daily_change_pct"] = (
-            df["close_price"].pct_change() * 100
+    if missing_columns:
+        raise ValueError(
+            f"Missing columns: {missing_columns}"
         )
 
-        df["signal"] = "HOLD"
-        df.loc[
-            df["close_price"] > df["open_price"], "signal"
-        ] = "BUY"
-        df.loc[
-            df["close_price"] < df["open_price"], "signal"
-        ] = "SELL"
+    df["date"] = pd.to_datetime(
+        df["date"],
+        errors="coerce"
+    )
 
-        df["moving_avg_20"] = (
-            df["close_price"].rolling(20, min_periods=1).mean()
+    numeric_columns = [
+        col for col in REQUIRED_COLUMNS
+        if col != "date"
+    ]
+
+    for col in numeric_columns:
+        df[col] = pd.to_numeric(
+            df[col],
+            errors="coerce"
         )
 
-        df["moving_avg_50"] = (
-            df["close_price"].rolling(50, min_periods=1).mean()
-        )
+    df = df.dropna(subset=["date"])
+
+    df = df.sort_values(
+        "date"
+    ).reset_index(drop=True)
+
+    # Daily percentage change
+    df["daily_change_pct"] = (
+        df["close_price"].pct_change() * 100
+    )
+
+    # Educational price movement classification
+    df["signal"] = "HOLD"
+
+    df.loc[
+        df["close_price"] > df["open_price"],
+        "signal"
+    ] = "BUY"
+
+    df.loc[
+        df["close_price"] < df["open_price"],
+        "signal"
+    ] = "SELL"
+
+    # Moving averages
+    df["MA20"] = (
+        df["close_price"]
+        .rolling(window=20)
+        .mean()
+    )
+
+    df["MA50"] = (
+        df["close_price"]
+        .rolling(window=50)
+        .mean()
+    )
 
     return df
 
 
-# --------------------------------------------------
-# SIDEBAR: BRANDING AND NAVIGATION
-# --------------------------------------------------
-st.sidebar.title("📊 Stock Analytics")
-st.sidebar.divider()
+# ==========================================================
+# 5. LOAD ALL COMPANIES
+# ==========================================================
 
-page = st.sidebar.radio(
+stock_data = {}
+load_errors = []
+
+for company, filename in STOCK_FILES.items():
+
+    file_path = os.path.join(
+        BASE_DIR,
+        filename
+    )
+
+    if os.path.exists(file_path):
+
+        try:
+            stock_data[company] = load_stock_data(
+                file_path
+            )
+
+        except Exception as error:
+            load_errors.append(
+                f"{company}: {error}"
+            )
+
+    else:
+        load_errors.append(
+            f"{filename} not found"
+        )
+
+
+# ==========================================================
+# 6. SIDEBAR NAVIGATION
+# ==========================================================
+
+st.sidebar.title("📊 MARKET INTELLIGENCE")
+
+st.sidebar.markdown("---")
+
+menu = st.sidebar.radio(
     "Navigation",
     [
         "🏠 Dashboard",
@@ -159,595 +255,797 @@ page = st.sidebar.radio(
     ]
 )
 
-st.sidebar.divider()
-st.sidebar.subheader("Database Connection")
+st.sidebar.markdown("---")
 
-host = st.sidebar.text_input("Host", value="localhost")
-port = st.sidebar.text_input("Port", value="5432")
-database = st.sidebar.text_input("Database Name", value="postgres")
-username = st.sidebar.text_input("Username", value="postgres")
-password = st.sidebar.text_input("Password", type="password")
-
-connect_button = st.sidebar.button(
-    "Connect to PostgreSQL",
-    type="primary",
-    use_container_width=True
+st.sidebar.info(
+    "Financial Data Analytics\n\n"
+    "Six Companies | Stock Performance\n\n"
+    "Portfolio Project"
 )
 
-# Store connection status in session
-if "db_connected" not in st.session_state:
-    st.session_state.db_connected = False
+st.sidebar.subheader("CSV Data Status")
 
-if "stock_data" not in st.session_state:
-    st.session_state.stock_data = {}
+st.sidebar.success(
+    f"{len(stock_data)} company files loaded"
+)
 
-if connect_button:
-    try:
-        connection = get_connection(
-            host, port, database, username, password
-        )
+if load_errors:
+    for error in load_errors:
+        st.sidebar.error(error)
 
-        loaded_data = {}
-        errors = []
 
-        for company, table in STOCK_TABLES.items():
-            try:
-                loaded_data[company] = load_stock_data(
-                    connection, table
-                )
-            except Exception as error:
-                errors.append(f"{company}: {error}")
+# ==========================================================
+# 7. PROFESSIONAL MAIN HEADER
+# ==========================================================
 
-        connection.close()
-
-        st.session_state.stock_data = loaded_data
-        st.session_state.db_connected = len(loaded_data) > 0
-
-        if st.session_state.db_connected:
-            st.sidebar.success(
-                f"Connected! Loaded {len(loaded_data)} table(s)."
-            )
-
-        if errors:
-            for error in errors:
-                st.sidebar.warning(error)
-
-        if not st.session_state.db_connected:
-            st.sidebar.error(
-                "No stock tables could be loaded. "
-                "Check the database name and table columns."
-            )
-
-    except Exception as error:
-        st.session_state.db_connected = False
-        st.sidebar.error(f"Connection failed: {error}")
-
-# --------------------------------------------------
-# MAIN TITLE BAR
-# --------------------------------------------------
 st.markdown("""
 <div class="main-title">
-    <h1>📈 Stock Market Analysis Dashboard</h1>
-    <p>Historical Stock Prices • Trading Activity • Trend Analysis</p>
-    <p>Created by Rajeswari</p>
+    STOCK MARKET ANALYTICS
+</div>
+
+<div class="sub-title">
+    Equity Research & Performance Intelligence
+</div>
+
+<div class="tagline">
+    FINANCIAL ANALYTICS | MARKET TRENDS | TRADING INSIGHTS
+</div>
+
+<div class="author">
+    Developed by Rachapalli Rajeswari
 </div>
 """, unsafe_allow_html=True)
 
-st.caption(
-    "Analyze six companies using historical stock market data stored in PostgreSQL."
+st.markdown("---")
+
+
+# ==========================================================
+# 8. CHECK DATA AVAILABILITY
+# ==========================================================
+
+if not stock_data:
+
+    st.error(
+        "No stock CSV files were loaded. "
+        "Please check your CSV files and app.py folder."
+    )
+
+    st.stop()
+
+
+# ==========================================================
+# 9. COMBINE ALL STOCK DATA
+# ==========================================================
+
+all_data = []
+
+for company, df in stock_data.items():
+
+    temp = df.copy()
+    temp["company"] = company
+
+    all_data.append(temp)
+
+combined_df = pd.concat(
+    all_data,
+    ignore_index=True
 )
 
-if not st.session_state.db_connected:
-    st.info(
-        "Please enter your PostgreSQL connection details in the sidebar "
-        "and click **Connect to PostgreSQL**."
+
+# ==========================================================
+# 10. DASHBOARD
+# ==========================================================
+
+if menu == "🏠 Dashboard":
+
+    st.markdown(
+        '<div class="section-title">Market Overview</div>',
+        unsafe_allow_html=True
     )
 
-    st.markdown("### Companies included")
-    st.write(
-        "Bajaj Auto • Eicher Motors • Hero MotoCorp • "
-        "Infosys • TCS • TVS Motors"
+    selected_company = st.selectbox(
+        "Select Company",
+        list(stock_data.keys())
     )
 
-    st.markdown("""
-    ### Dashboard navigation
-    - **Dashboard:** Overall summary and company overview
-    - **Stock Analysis:** Price trends, moving averages and daily signals
-    - **Company Comparison:** Compare companies using available metrics
-    - **Data Quality:** Check missing values and duplicate dates
-    - **Raw Data:** View and download imported stock records
-    """)
+    df = stock_data[selected_company]
 
-else:
-    stock_data = st.session_state.stock_data
+    latest_close = df["close_price"].iloc[-1]
+    highest_close = df["close_price"].max()
+    lowest_close = df["close_price"].min()
+    first_close = df["close_price"].iloc[0]
 
-    available_companies = [
-        company for company, df in stock_data.items()
-        if not df.empty
-    ]
+    period_change = (
+        (latest_close - first_close) / first_close * 100
+        if pd.notna(first_close) and first_close != 0
+        else 0
+    )
 
-    if not available_companies:
-        st.warning("No stock records are available in the loaded tables.")
-    else:
-        # --------------------------------------------------
-        # GLOBAL FILTERS
-        # --------------------------------------------------
-        st.sidebar.subheader("Filters")
+    total_records = len(combined_df)
 
-        selected_company = st.sidebar.selectbox(
-            "Select Company",
-            available_companies
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Companies Loaded",
+        len(stock_data)
+    )
+
+    col2.metric(
+        "Total Records",
+        f"{total_records:,}"
+    )
+
+    col3.metric(
+        "Latest Close",
+        f"₹{latest_close:,.2f}"
+    )
+
+    col4.metric(
+        "Period Change",
+        f"{period_change:.2f}%"
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        f"{selected_company} - Price Overview"
+    )
+
+    col1, col2 = st.columns(2)
+
+    col1.metric(
+        "Highest Closing Price",
+        f"₹{highest_close:,.2f}"
+    )
+
+    col2.metric(
+        "Lowest Closing Price",
+        f"₹{lowest_close:,.2f}"
+    )
+
+    # Historical closing price chart
+    fig = px.line(
+        df,
+        x="date",
+        y="close_price",
+        title=f"{selected_company} - Closing Price Trend",
+        labels={
+            "date": "Date",
+            "close_price": "Closing Price (₹)"
+        }
+    )
+
+    fig.update_layout(
+        hovermode="x unified",
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Company-wise Latest Closing Price"
+    )
+
+    latest_prices = []
+
+    for company, company_df in stock_data.items():
+
+        latest_prices.append({
+            "Company": company,
+            "Latest Close": company_df["close_price"].iloc[-1]
+        })
+
+    latest_df = pd.DataFrame(latest_prices)
+
+    fig = px.bar(
+        latest_df,
+        x="Company",
+        y="Latest Close",
+        color="Company",
+        title="Latest Closing Price Comparison",
+        text_auto=".2s"
+    )
+
+    fig.update_layout(
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.dataframe(
+        latest_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+
+# ==========================================================
+# 11. INDIVIDUAL STOCK ANALYSIS
+# ==========================================================
+
+elif menu == "📈 Stock Analysis":
+
+    st.markdown(
+        '<div class="section-title">Individual Stock Analysis</div>',
+        unsafe_allow_html=True
+    )
+
+    selected_company = st.selectbox(
+        "Choose a Company",
+        list(stock_data.keys())
+    )
+
+    df = stock_data[selected_company].copy()
+
+    latest_close = df["close_price"].iloc[-1]
+    highest_close = df["close_price"].max()
+    lowest_close = df["close_price"].min()
+    average_close = df["close_price"].mean()
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Latest Close",
+        f"₹{latest_close:,.2f}"
+    )
+
+    col2.metric(
+        "Highest Close",
+        f"₹{highest_close:,.2f}"
+    )
+
+    col3.metric(
+        "Lowest Close",
+        f"₹{lowest_close:,.2f}"
+    )
+
+    col4.metric(
+        "Average Close",
+        f"₹{average_close:,.2f}"
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Closing Price & Moving Average Analysis"
+    )
+
+    fig = go.Figure()
+
+    fig.add_trace(
+        go.Scatter(
+            x=df["date"],
+            y=df["close_price"],
+            mode="lines",
+            name="Closing Price"
+        )
+    )
+
+    fig.add_trace(
+        go.Scatter(
+            x=df["date"],
+            y=df["MA20"],
+            mode="lines",
+            name="20-Day Moving Average"
+        )
+    )
+
+    fig.add_trace(
+        go.Scatter(
+            x=df["date"],
+            y=df["MA50"],
+            mode="lines",
+            name="50-Day Moving Average"
+        )
+    )
+
+    fig.update_layout(
+        title=f"{selected_company} - Price Trend Analysis",
+        xaxis_title="Date",
+        yaxis_title="Price (₹)",
+        hovermode="x unified",
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Daily Trading Signal Analysis"
+    )
+
+    signal_counts = (
+        df["signal"]
+        .value_counts()
+        .reindex(["BUY", "SELL", "HOLD"], fill_value=0)
+        .rename_axis("Signal")
+        .reset_index(name="Count")
+    )
+
+    fig = px.bar(
+        signal_counts,
+        x="Signal",
+        y="Count",
+        color="Signal",
+        title="BUY / SELL / HOLD Signal Counts"
+    )
+
+    fig.update_layout(
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Daily Percentage Change"
+    )
+
+    fig = px.line(
+        df,
+        x="date",
+        y="daily_change_pct",
+        title="Daily Stock Price Percentage Change",
+        labels={
+            "date": "Date",
+            "daily_change_pct": "Daily Change (%)"
+        }
+    )
+
+    fig.update_layout(
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Trading Activity Analysis"
+    )
+
+    activity_metric = st.selectbox(
+        "Select Trading Activity",
+        [
+            "no_of_shares",
+            "no_of_trades",
+            "total_turnover",
+            "deliverable_quantity",
+            "delivery_percentage"
+        ]
+    )
+
+    fig = px.line(
+        df,
+        x="date",
+        y=activity_metric,
+        title=f"{selected_company} - {activity_metric}",
+        labels={
+            "date": "Date",
+            activity_metric: activity_metric.replace("_", " ").title()
+        }
+    )
+
+    fig.update_layout(
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Year-wise Stock Performance"
+    )
+
+    yearly_data = (
+        df.groupby(df["date"].dt.year)
+        .agg(
+            Average_Close=("close_price", "mean"),
+            Highest_Close=("close_price", "max"),
+            Lowest_Close=("close_price", "min")
+        )
+        .reset_index()
+    )
+
+    yearly_data.rename(
+        columns={"date": "Year"},
+        inplace=True
+    )
+
+    st.dataframe(
+        yearly_data.round(2),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    csv = df.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    st.download_button(
+        "⬇️ Download Stock Analysis CSV",
+        data=csv,
+        file_name=f"{selected_company}_analysis.csv",
+        mime="text/csv"
+    )
+
+
+# ==========================================================
+# 12. COMPANY COMPARISON
+# ==========================================================
+
+elif menu == "🏢 Company Comparison":
+
+    st.markdown(
+        '<div class="section-title">Company Performance Comparison</div>',
+        unsafe_allow_html=True
+    )
+
+    comparison_data = []
+
+    for company, df in stock_data.items():
+
+        first_close = df["close_price"].iloc[0]
+        latest_close = df["close_price"].iloc[-1]
+
+        period_change = (
+            (latest_close - first_close) / first_close * 100
+            if pd.notna(first_close) and first_close != 0
+            else 0
         )
 
-        selected_df = stock_data[selected_company].copy()
-        selected_df = selected_df.dropna(subset=["date"])
-
-        if not selected_df.empty:
-            min_date = selected_df["date"].min().date()
-            max_date = selected_df["date"].max().date()
-
-            date_range = st.sidebar.date_input(
-                "Select Date Range",
-                value=(min_date, max_date),
-                min_value=min_date,
-                max_value=max_date
-            )
-
-            if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
-                start_date, end_date = date_range
-                selected_df = selected_df[
-                    (selected_df["date"].dt.date >= start_date) &
-                    (selected_df["date"].dt.date <= end_date)
-                ]
-
-        # --------------------------------------------------
-        # PAGE 1: DASHBOARD
-        # --------------------------------------------------
-        if page == "🏠 Dashboard":
-            st.markdown(
-                '<div class="section-title">Market Overview</div>',
-                unsafe_allow_html=True
-            )
-
-            all_records = sum(len(df) for df in stock_data.values())
-            companies_loaded = len(available_companies)
-
-            company_closes = []
-            for company, df in stock_data.items():
-                valid = df.dropna(subset=["close_price"])
-                if not valid.empty:
-                    company_closes.append({
-                        "Company": company,
-                        "Latest Date": valid["date"].max(),
-                        "Latest Close": valid.sort_values("date")[
-                            "close_price"
-                        ].iloc[-1]
-                    })
-
-            comparison_df = pd.DataFrame(company_closes)
-
-            col1, col2, col3 = st.columns(3)
-            col1.metric("Companies Loaded", companies_loaded)
-            col2.metric("Total Records", f"{all_records:,}")
-            col3.metric(
-                "Selected Company",
-                selected_company
-            )
-
-            st.subheader(f"{selected_company}: Price Summary")
-
-            if not selected_df.empty:
-                valid_close = selected_df.dropna(
-                    subset=["close_price"]
-                ).sort_values("date")
-
-                if not valid_close.empty:
-                    first_close = valid_close["close_price"].iloc[0]
-                    last_close = valid_close["close_price"].iloc[-1]
-
-                    change_pct = (
-                        ((last_close - first_close) / first_close) * 100
-                        if first_close != 0 else 0
-                    )
-
-                    c1, c2, c3, c4 = st.columns(4)
-                    c1.metric("Latest Close", f"{last_close:,.2f}")
-                    c2.metric("Highest Close", f"{valid_close['close_price'].max():,.2f}")
-                    c3.metric("Lowest Close", f"{valid_close['close_price'].min():,.2f}")
-                    c4.metric("Period Change", f"{change_pct:.2f}%")
-
-                    fig = px.line(
-                        valid_close,
-                        x="date",
-                        y="close_price",
-                        title=f"{selected_company} - Closing Price Trend",
-                        labels={
-                            "date": "Date",
-                            "close_price": "Closing Price"
-                        }
-                    )
-                    fig.update_layout(hovermode="x unified")
-                    st.plotly_chart(fig, use_container_width=True)
-
-            st.subheader("Company Comparison - Latest Available Close")
-
-            if not comparison_df.empty:
-                comparison_df["Latest Date"] = (
-                    comparison_df["Latest Date"].dt.strftime("%Y-%m-%d")
-                )
-
-                fig = px.bar(
-                    comparison_df,
-                    x="Company",
-                    y="Latest Close",
-                    color="Company",
-                    title="Latest Closing Price by Company",
-                    hover_data=["Latest Date"]
-                )
-                st.plotly_chart(fig, use_container_width=True)
-                st.dataframe(comparison_df, use_container_width=True)
-
-        # --------------------------------------------------
-        # PAGE 2: STOCK ANALYSIS
-        # --------------------------------------------------
-        elif page == "📈 Stock Analysis":
-            st.markdown(
-                '<div class="section-title">Individual Stock Analysis</div>',
-                unsafe_allow_html=True
-            )
-
-            st.subheader(selected_company)
-
-            if selected_df.empty:
-                st.warning("No records available for the selected date range.")
-            else:
-                chart_df = selected_df.sort_values("date").copy()
-                chart_df = chart_df.dropna(subset=["close_price"])
-
-                if not chart_df.empty:
-                    latest_close = chart_df["close_price"].iloc[-1]
-                    highest_close = chart_df["close_price"].max()
-                    lowest_close = chart_df["close_price"].min()
-
-                    c1, c2, c3 = st.columns(3)
-                    c1.metric("Latest Close", f"{latest_close:,.2f}")
-                    c2.metric("Highest Close", f"{highest_close:,.2f}")
-                    c3.metric("Lowest Close", f"{lowest_close:,.2f}")
-
-                    st.subheader("Closing Price and Moving Averages")
-
-                    fig = go.Figure()
-                    fig.add_trace(go.Scatter(
-                        x=chart_df["date"],
-                        y=chart_df["close_price"],
-                        mode="lines",
-                        name="Closing Price"
-                    ))
-                    fig.add_trace(go.Scatter(
-                        x=chart_df["date"],
-                        y=chart_df["moving_avg_20"],
-                        mode="lines",
-                        name="20-Day Moving Average"
-                    ))
-                    fig.add_trace(go.Scatter(
-                        x=chart_df["date"],
-                        y=chart_df["moving_avg_50"],
-                        mode="lines",
-                        name="50-Day Moving Average"
-                    ))
-                    fig.update_layout(
-                        xaxis_title="Date",
-                        yaxis_title="Price",
-                        hovermode="x unified"
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
-
-                    st.subheader("Daily BUY / SELL / HOLD Signals")
-                    st.caption(
-                        "Simple educational rule: Close > Open = BUY, "
-                        "Close < Open = SELL, and Close = Open = HOLD. "
-                        "These are not investment recommendations."
-                    )
-
-                    signal_counts = (
-                        chart_df["signal"].value_counts()
-                        .reindex(["BUY", "SELL", "HOLD"], fill_value=0)
-                        .rename_axis("Signal")
-                        .reset_index(name="Number of Days")
-                    )
-
-                    fig = px.bar(
-                        signal_counts,
-                        x="Signal",
-                        y="Number of Days",
-                        color="Signal",
-                        title="Daily Signal Counts"
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
-
-                    st.subheader("Daily Percentage Change")
-                    fig = px.line(
-                        chart_df,
-                        x="date",
-                        y="daily_change_pct",
-                        title="Daily Closing Price Percentage Change",
-                        labels={
-                            "date": "Date",
-                            "daily_change_pct": "Change (%)"
-                        }
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
-
-                    st.subheader("Trading Activity")
-                    activity_metric = st.selectbox(
-                        "Choose Trading Metric",
-                        [
-                            "no_of_shares",
-                            "no_of_trades",
-                            "total_turnover",
-                            "delivery_percentage"
-                        ]
-                    )
-
-                    fig = px.line(
-                        chart_df,
-                        x="date",
-                        y=activity_metric,
-                        title=f"{selected_company} - {activity_metric}",
-                        labels={
-                            "date": "Date",
-                            activity_metric: activity_metric.replace("_", " ").title()
-                        }
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
-
-                    st.subheader("Year-wise Closing Price")
-                    yearly_df = chart_df.dropna(
-                        subset=["close_price"]
-                    ).copy()
-                    yearly_df["Year"] = yearly_df["date"].dt.year
-
-                    yearly_summary = (
-                        yearly_df.groupby("Year", as_index=False)
-                        .agg(
-                            Average_Close=("close_price", "mean"),
-                            Maximum_Close=("close_price", "max"),
-                            Minimum_Close=("close_price", "min")
-                        )
-                    )
-
-                    fig = px.line(
-                        yearly_summary,
-                        x="Year",
-                        y="Average_Close",
-                        markers=True,
-                        title="Average Closing Price by Year"
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
-                    st.dataframe(yearly_summary, use_container_width=True)
-
-                    csv_data = chart_df.to_csv(index=False).encode("utf-8")
-                    st.download_button(
-                        "⬇️ Download Selected Stock CSV",
-                        data=csv_data,
-                        file_name=f"{selected_company.lower().replace(' ', '_')}_analysis.csv",
-                        mime="text/csv"
-                    )
-
-        # --------------------------------------------------
-        # PAGE 3: COMPANY COMPARISON
-        # --------------------------------------------------
-        elif page == "🏢 Company Comparison":
-            st.markdown(
-                '<div class="section-title">Company Comparison</div>',
-                unsafe_allow_html=True
-            )
-
-            summary_rows = []
-
-            for company, df in stock_data.items():
-                valid = df.dropna(
-                    subset=["date", "close_price"]
-                ).sort_values("date")
-
-                if valid.empty:
-                    continue
-
-                first_close = valid["close_price"].iloc[0]
-                last_close = valid["close_price"].iloc[-1]
-
-                period_change = (
-                    (last_close - first_close) / first_close * 100
-                    if first_close != 0 else None
-                )
-
-                summary_rows.append({
-                    "Company": company,
-                    "Records": len(df),
-                    "Start Date": valid["date"].min(),
-                    "End Date": valid["date"].max(),
-                    "First Close": first_close,
-                    "Latest Close": last_close,
-                    "Highest Close": valid["close_price"].max(),
-                    "Lowest Close": valid["close_price"].min(),
-                    "Period Change (%)": period_change,
-                    "Average Daily Shares": df["no_of_shares"].mean(),
-                    "Average Delivery (%)": df["delivery_percentage"].mean()
-                })
-
-            summary_df = pd.DataFrame(summary_rows)
-
-            if not summary_df.empty:
-                st.dataframe(
-                    summary_df.round(2),
-                    use_container_width=True
-                )
-
-                comparison_metric = st.selectbox(
-                    "Compare Using",
-                    [
-                        "Latest Close",
-                        "Average Daily Shares",
-                        "Average Delivery (%)",
-                        "Period Change (%)"
-                    ]
-                )
-
-                fig = px.bar(
-                    summary_df,
-                    x="Company",
-                    y=comparison_metric,
-                    color="Company",
-                    title=f"Company Comparison: {comparison_metric}"
-                )
-                st.plotly_chart(fig, use_container_width=True)
-
-                st.subheader("Closing Price Trends Across Companies")
-
-                trend_frames = []
-                for company, df in stock_data.items():
-                    temp = df[["date", "close_price"]].copy()
-                    temp["Company"] = company
-                    trend_frames.append(temp)
-
-                trends = pd.concat(trend_frames, ignore_index=True)
-                trends = trends.dropna(
-                    subset=["date", "close_price"]
-                )
-
-                fig = px.line(
-                    trends,
-                    x="date",
-                    y="close_price",
-                    color="Company",
-                    title="Historical Closing Prices"
-                )
-                st.plotly_chart(fig, use_container_width=True)
-
-                st.download_button(
-                    "⬇️ Download Company Comparison CSV",
-                    data=summary_df.to_csv(index=False).encode("utf-8"),
-                    file_name="company_comparison.csv",
-                    mime="text/csv"
-                )
-
-        # --------------------------------------------------
-        # PAGE 4: DATA QUALITY
-        # --------------------------------------------------
-        elif page == "🧹 Data Quality":
-            st.markdown(
-                '<div class="section-title">Data Quality Checks</div>',
-                unsafe_allow_html=True
-            )
-
-            quality_rows = []
-
-            for company, df in stock_data.items():
-                quality_rows.append({
-                    "Company": company,
-                    "Total Rows": len(df),
-                    "Duplicate Dates": int(
-                        df["date"].duplicated().sum()
-                    ) if "date" in df.columns else None,
-                    "Missing Dates": int(df["date"].isna().sum()),
-                    "Missing Close Prices": int(
-                        df["close_price"].isna().sum()
-                    ),
-                    "Missing Open Prices": int(
-                        df["open_price"].isna().sum()
-                    ),
-                    "Missing Share Counts": int(
-                        df["no_of_shares"].isna().sum()
-                    ),
-                    "Zero or Negative Close": int(
-                        (df["close_price"] <= 0).sum()
-                    ),
-                    "Negative Area not applicable": "N/A"
-                })
-
-            quality_df = pd.DataFrame(quality_rows)
-
-            st.dataframe(quality_df, use_container_width=True)
-
-            st.subheader(f"Inspect {selected_company}")
-
-            if not selected_df.empty:
-                missing_df = (
-                    selected_df.isna().sum()
-                    .rename("Missing Values")
-                    .reset_index()
-                    .rename(columns={"index": "Column"})
-                )
-
-                fig = px.bar(
-                    missing_df,
-                    x="Column",
-                    y="Missing Values",
-                    title="Missing Values by Column"
-                )
-                st.plotly_chart(fig, use_container_width=True)
-
-                duplicate_rows = selected_df[
-                    selected_df["date"].duplicated(keep=False)
-                ]
-
-                st.write("Duplicate-date records:")
-                if duplicate_rows.empty:
-                    st.success("No duplicate dates found in the filtered records.")
-                else:
-                    st.dataframe(
-                        duplicate_rows,
-                        use_container_width=True
-                    )
-
-                invalid_close = selected_df[
-                    selected_df["close_price"] <= 0
-                ]
-
-                st.write("Zero or negative closing prices:")
-                if invalid_close.empty:
-                    st.success("No zero or negative closing prices found.")
-                else:
-                    st.dataframe(
-                        invalid_close,
-                        use_container_width=True
-                    )
-
-        # --------------------------------------------------
-        # PAGE 5: RAW DATA
-        # --------------------------------------------------
-        elif page == "📋 Raw Data":
-            st.markdown(
-                '<div class="section-title">Stock Market Raw Data</div>',
-                unsafe_allow_html=True
-            )
-
-            st.write(f"Selected company: **{selected_company}**")
-
-            if selected_df.empty:
-                st.warning("No data is available for the selected filters.")
-            else:
-                st.write(f"Rows shown: {len(selected_df):,}")
-                st.dataframe(
-                    selected_df,
-                    use_container_width=True,
-                    height=500
-                )
-
-                st.download_button(
-                    "⬇️ Download Raw Data CSV",
-                    data=selected_df.to_csv(index=False).encode("utf-8"),
-                    file_name=f"{selected_company.lower().replace(' ', '_')}_raw_data.csv",
-                    mime="text/csv"
-                )
-
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
+        comparison_data.append({
+
+            "Company": company,
+            "Total Records": len(df),
+            "Start Date": df["date"].min().date(),
+            "End Date": df["date"].max().date(),
+            "First Close": first_close,
+            "Latest Close": latest_close,
+            "Highest Close": df["close_price"].max(),
+            "Lowest Close": df["close_price"].min(),
+            "Average Close": df["close_price"].mean(),
+            "Period Change (%)": period_change,
+            "Average Shares": df["no_of_shares"].mean(),
+            "Average Delivery (%)": df["delivery_percentage"].mean()
+
+        })
+
+    comparison_df = pd.DataFrame(
+        comparison_data
+    )
+
+    st.subheader(
+        "Company Performance Summary"
+    )
+
+    st.dataframe(
+        comparison_df.round(2),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.markdown("---")
+
+    selected_metric = st.selectbox(
+        "Select Metric for Comparison",
+        [
+            "Latest Close",
+            "Highest Close",
+            "Lowest Close",
+            "Average Close",
+            "Period Change (%)",
+            "Average Shares",
+            "Average Delivery (%)"
+        ]
+    )
+
+    fig = px.bar(
+        comparison_df,
+        x="Company",
+        y=selected_metric,
+        color="Company",
+        title=f"Company Comparison - {selected_metric}",
+        text_auto=".2s"
+    )
+
+    fig.update_layout(
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Historical Closing Price Comparison"
+    )
+
+    fig = px.line(
+        combined_df,
+        x="date",
+        y="close_price",
+        color="company",
+        title="Six Companies - Historical Stock Price Trends",
+        labels={
+            "date": "Date",
+            "close_price": "Closing Price (₹)",
+            "company": "Company"
+        }
+    )
+
+    fig.update_layout(
+        template="plotly_white",
+        hovermode="x unified"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    csv = comparison_df.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    st.download_button(
+        "⬇️ Download Company Comparison",
+        data=csv,
+        file_name="company_comparison.csv",
+        mime="text/csv"
+    )
+
+
+# ==========================================================
+# 13. DATA QUALITY ANALYSIS
+# ==========================================================
+
+elif menu == "🧹 Data Quality":
+
+    st.markdown(
+        '<div class="section-title">Data Quality Analysis</div>',
+        unsafe_allow_html=True
+    )
+
+    selected_company = st.selectbox(
+        "Select Company for Data Quality Check",
+        list(stock_data.keys())
+    )
+
+    df = stock_data[selected_company].copy()
+
+    duplicate_dates = df["date"].duplicated().sum()
+
+    missing_values = df.isnull().sum().sum()
+
+    missing_close = df["close_price"].isnull().sum()
+
+    missing_open = df["open_price"].isnull().sum()
+
+    missing_shares = df["no_of_shares"].isnull().sum()
+
+    invalid_close = (
+        df["close_price"] <= 0
+    ).sum()
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Total Rows",
+        f"{len(df):,}"
+    )
+
+    col2.metric(
+        "Duplicate Dates",
+        int(duplicate_dates)
+    )
+
+    col3.metric(
+        "Missing Values",
+        int(missing_values)
+    )
+
+    col4.metric(
+        "Invalid Closing Prices",
+        int(invalid_close)
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Missing Values by Column"
+    )
+
+    missing_df = (
+        df.isnull()
+        .sum()
+        .reset_index()
+    )
+
+    missing_df.columns = [
+        "Column",
+        "Missing Values"
+    ]
+
+    fig = px.bar(
+        missing_df,
+        x="Column",
+        y="Missing Values",
+        title="Missing Values Analysis"
+    )
+
+    fig.update_layout(
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Data Quality Summary"
+    )
+
+    quality_summary = pd.DataFrame({
+
+        "Quality Check": [
+            "Duplicate Dates",
+            "Missing Close Prices",
+            "Missing Open Prices",
+            "Missing Share Values",
+            "Zero or Negative Closing Prices"
+        ],
+
+        "Count": [
+            duplicate_dates,
+            missing_close,
+            missing_open,
+            missing_shares,
+            invalid_close
+        ]
+
+    })
+
+    st.dataframe(
+        quality_summary,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Duplicate Date Records"
+    )
+
+    duplicate_records = df[
+        df["date"].duplicated(keep=False)
+    ]
+
+    if not duplicate_records.empty:
+
+        st.dataframe(
+            duplicate_records,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    else:
+
+        st.success(
+            "No duplicate date records found."
+        )
+
+    st.subheader(
+        "Invalid Closing Price Records"
+    )
+
+    invalid_records = df[
+        df["close_price"] <= 0
+    ]
+
+    if not invalid_records.empty:
+
+        st.dataframe(
+            invalid_records,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    else:
+
+        st.success(
+            "No zero or negative closing prices found."
+        )
+
+
+# ==========================================================
+# 14. RAW DATA
+# ==========================================================
+
+elif menu == "📋 Raw Data":
+
+    st.markdown(
+        '<div class="section-title">Raw Stock Market Data</div>',
+        unsafe_allow_html=True
+    )
+
+    selected_company = st.selectbox(
+        "Select Company",
+        list(stock_data.keys())
+    )
+
+    df = stock_data[selected_company].copy()
+
+    st.write(
+        f"Showing {len(df):,} records for {selected_company}"
+    )
+
+    st.dataframe(
+        df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    csv = df.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    st.download_button(
+        "⬇️ Download Raw Data CSV",
+        data=csv,
+        file_name=f"{selected_company}_raw_data.csv",
+        mime="text/csv"
+    )
+
+
+# ==========================================================
+# 15. PROFESSIONAL FOOTER
+# ==========================================================
+
+st.markdown("---")
+
 st.markdown("""
 <div class="footer">
-    <strong>Stock Market Analysis Dashboard</strong><br>
-    Created by Rachapalli Rajeswari<br>
-    PostgreSQL • Python • Streamlit • Plotly
+
+<b>STOCK MARKET ANALYTICS</b><br>
+
+Financial Data Analysis & Visualization Portfolio Project<br>
+
+Developed by Rachapalli Rajeswari<br>
+
+SQL | PostgreSQL | Python | Pandas | Streamlit | Plotly<br>
+
+Market Trends | Trading Insights | Company Performance
+
 </div>
 """, unsafe_allow_html=True)
