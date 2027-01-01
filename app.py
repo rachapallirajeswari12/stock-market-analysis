@@ -89,7 +89,6 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-
 # ==========================================================
 # 3. COMPANY CSV FILES
 # ==========================================================
@@ -97,12 +96,12 @@ st.markdown("""
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 STOCK_FILES = {
-    "Bajaj Auto": "Bajaj Auto.csv",
-    "Eicher Motors": "Eicher Motors.csv",
-    "Hero MotoCorp": "Hero Motocorp.csv",
-    "Infosys": "Infosys.csv",
-    "TCS": "TCS.csv",
-    "TVS Motors": "TVS Motors.csv"
+    "Bajaj Auto": "bajaj_auto.csv",
+    "Eicher Motors": "eicher_motors.csv",
+    "Hero MotoCorp": "hero_motocorp.csv",
+    "Infosys": "infosys.csv",
+    "TCS": "tcs.csv",
+    "TVS Motors": "tvs_motors.csv"
 }
 
 
@@ -123,7 +122,6 @@ REQUIRED_COLUMNS = [
 ]
 
 
-
 # ==========================================================
 # 4. DATA LOADING FUNCTION
 # ==========================================================
@@ -133,37 +131,12 @@ def load_stock_data(file_path):
 
     df = pd.read_csv(file_path)
 
-    # Standardize CSV column names
     df.columns = (
         df.columns
         .str.strip()
         .str.lower()
-        .str.replace(r"[^a-z0-9]+", "_", regex=True)
-        .str.strip("_")
+        .str.replace(" ", "_")
     )
-
-    # Map original CSV columns to required names
-    column_mapping = {
-        "symbol": "symbol",
-        "series": "series",
-        "date": "date",
-        "prev_close": "prev_close",
-        "open_price": "open_price",
-        "high_price": "high_price",
-        "low_price": "low_price",
-        "last_price": "last_price",
-        "close_price": "close_price",
-        "average_price": "wap",
-        "no_of_shares": "no_of_shares",
-        "no_of_trades": "no_of_trades",
-        "total_turnover": "total_turnover",
-        "deliverable_qty": "deliverable_quantity",
-        "percent_deli_qty_to_traded_qty": "delivery_percentage",
-        "spread_high_low": "spread_high_low",
-        "spread_close_open": "spread_close_open"
-    }
-
-    df = df.rename(columns=column_mapping)
 
     missing_columns = [
         col for col in REQUIRED_COLUMNS
@@ -172,8 +145,7 @@ def load_stock_data(file_path):
 
     if missing_columns:
         raise ValueError(
-            f"Missing columns: {missing_columns}. "
-            f"Available columns: {list(df.columns)}"
+            f"Missing columns: {missing_columns}"
         )
 
     df["date"] = pd.to_datetime(
@@ -192,9 +164,7 @@ def load_stock_data(file_path):
             errors="coerce"
         )
 
-    df = df.dropna(
-        subset=["date", "open_price", "close_price"]
-    )
+    df = df.dropna(subset=["date"])
 
     df = df.sort_values(
         "date"
@@ -333,25 +303,14 @@ st.markdown("---")
 # 8. CHECK DATA AVAILABILITY
 # ==========================================================
 
-
 if not stock_data:
 
-    st.error("No stock CSV files were loaded.")
-
-    st.subheader("Diagnostic Information")
-
-    st.write("App folder:", BASE_DIR)
-
-    st.write("Files available in app folder:")
-    st.write(os.listdir(BASE_DIR))
-
-    st.subheader("CSV Loading Errors")
-
-    for error in load_errors:
-        st.error(error)
+    st.error(
+        "No stock CSV files were loaded. "
+        "Please check your CSV files and app.py folder."
+    )
 
     st.stop()
-
 
 
 # ==========================================================
