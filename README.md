@@ -1,23 +1,35 @@
-# 📊 Stock Market Analysis Using PostgreSQL and Streamlit
+# 📈 Stock Market Analysis Using PostgreSQL and Streamlit
+
+## 🚀 Live Application
+
+**Live Dashboard:**  
+https://rachapallirajeswari12-stock-market-analysis-app-k30tpp.streamlit.app/
+
+**GitHub Repository:**  
+https://github.com/rachapallirajeswari12/stock-market-analysis
+
+Explore an interactive stock market analytics dashboard developed using Python and Streamlit to analyze historical stock prices, trading activity, market trends, volatility, and company-wise performance across six Indian companies.
+
+---
 
 ## 📌 Project Overview
 
-This project analyzes historical stock market data of six Indian companies using PostgreSQL, SQL, Python, and Streamlit. The main objective is to understand stock price movements, trading activity, volatility, and company performance through SQL queries and interactive visualizations.
+This project analyzes historical stock market data of six Indian companies using PostgreSQL, SQL, Python, and Streamlit.
 
-The analysis results are presented through a Streamlit dashboard and a project insights presentation.
+The main objective is to understand stock price movements, trading activity, volatility, and company performance through SQL queries, data analysis, and interactive visualizations.
 
-https://rachapallirajeswari12-stock-market-analysis-app-k30tpp.streamlit.app/
+The analysis results are presented through an interactive Streamlit dashboard and a project insights presentation.
 
 ## 🎯 Project Objectives
 
-* Analyze historical stock prices across six companies.
-* Identify the highest and lowest closing prices.
-* Calculate average closing prices and percentage changes.
-* Analyze positive and negative trading days.
-* Identify simple BUY, SELL, and HOLD signals based on opening and closing prices.
-* Examine year-wise price trends and trading volumes.
-* Measure daily price volatility.
-* Compare the performance of all six companies.
+- Analyze historical stock prices across six companies.
+- Identify the highest and lowest closing prices.
+- Calculate average closing prices and percentage changes.
+- Analyze positive and negative trading days.
+- Generate simple BUY, SELL, and HOLD signals based on opening and closing prices.
+- Examine year-wise price trends and trading volumes.
+- Measure daily price volatility.
+- Compare the performance of all six companies.
 
 ## 🏢 Companies Analyzed
 
@@ -30,12 +42,15 @@ https://rachapallirajeswari12-stock-market-analysis-app-k30tpp.streamlit.app/
 
 ## 🛠️ Tools and Technologies
 
-* **PostgreSQL** – Database management and SQL analysis
-* **SQL** – Data analysis, aggregation, filtering, and trend calculations
-* **Python** – Application development
-* **Streamlit** – Interactive dashboard development
-* **Plotly** – Interactive charts and visualizations
-* **CSV** – Historical stock market datasets
+| Technology | Purpose |
+|---|---|
+| PostgreSQL | Database management |
+| SQL | Data analysis and querying |
+| Python | Application development |
+| Pandas | Data processing and analysis |
+| Streamlit | Interactive dashboard |
+| Plotly | Interactive visualizations |
+| CSV | Historical stock datasets |
 
 ## 📂 Project Structure
 
@@ -45,107 +60,144 @@ stock-market-analysis/
 ├── app.py
 ├── requirements.txt
 ├── stock_market_analysis.sql
-├── Bajaj Auto.csv
-├── Eicher Motors.csv
-├── Hero Motocorp.csv
-├── Infosys.csv
-├── TCS.csv
-├── TVS Motors.csv
+├── bajaj_auto.csv
+├── eicher_motors.csv
+├── hero_motocorp.csv
+├── infosys.csv
+├── tcs.csv
+├── tvs_motors.csv
 ├── STOCK MARKET ANALYSIS.pptx
 └── README.md
 ```
 
-## 📈 Key Analysis
+## 📊 Dashboard Features
+
+The Streamlit application provides five interactive modules:
+
+### 1. Dashboard
+- Overall market data overview.
+- Total records across six companies.
+- Latest, highest, and lowest closing prices.
+- Period-wise price changes.
+- Historical closing price trends.
+- Company-wise latest closing price comparison.
+
+### 2. Stock Analysis
+- Company-specific stock performance.
+- 20-day and 50-day moving averages.
+- Daily percentage price changes.
+- BUY, SELL, and HOLD signal distribution.
+- Trading activity analysis.
+- Year-wise average, maximum, and minimum closing prices.
+- CSV data download.
+
+### 3. Company Comparison
+- Compare all six companies.
+- Historical price trend visualization.
+- Company-wise performance summary.
+- Trading activity comparison.
+- Download comparison results.
+
+### 4. Data Quality
+- Total record validation.
+- Duplicate date identification.
+- Missing value analysis.
+- Invalid closing price checks.
+- Data quality summary.
+
+### 5. Raw Data
+- Explore individual company datasets.
+- View historical stock records.
+- Download selected company data.
+
+## 📈 Key SQL Analysis
 
 ### 1. Data Validation
-
-* Verify the number of records in each dataset.
-* Identify the date range for each company.
-* Check for duplicate dates.
-* Check for NULL values in important columns.
+- Verify the number of records in each dataset.
+- Identify the date range for each company.
+- Check for duplicate dates.
+- Check NULL values in important columns.
 
 ### 2. Stock Price Analysis
-
-* Find the highest closing price.
-* Find the lowest closing price.
-* Retrieve closing prices for selected dates.
-* Calculate percentage changes between selected dates.
-* Calculate average closing prices.
+- Find the highest closing price.
+- Find the lowest closing price.
+- Retrieve closing prices for selected dates.
+- Calculate percentage changes.
+- Calculate average closing prices.
 
 ### 3. Trading Activity Analysis
-
-* Count positive, negative, and unchanged trading days.
-* Identify days with the highest trading volume.
-* Analyze trading activity using the number of shares and trades.
+- Count positive, negative, and unchanged trading days.
+- Identify days with the highest trading volume.
+- Analyze trading activity using shares and trades.
 
 ### 4. BUY, SELL, and HOLD Signals
 
 Simple rule-based signals are generated by comparing opening and closing prices:
 
-* **BUY:** Closing price is higher than opening price.
-* **SELL:** Closing price is lower than opening price.
-* **HOLD:** Closing price equals opening price.
+- **BUY:** Closing price is higher than opening price.
+- **SELL:** Closing price is lower than opening price.
+- **HOLD:** Closing price equals opening price.
 
 These are educational analytical signals based on daily price movements, not financial advice or guaranteed trading recommendations.
 
 ### 5. Trend Analysis
-
-* Compare the current closing price with the previous trading day's closing price.
-* Classify price movement as UP, DOWN, or UNCHANGED.
-* Analyze year-wise average closing prices.
+- Compare closing prices with the previous trading day's closing price.
+- Classify price movements as UP, DOWN, or UNCHANGED.
+- Analyze year-wise average closing prices.
 
 ### 6. Volatility Analysis
-
-* Calculate the average daily high-low price range.
-* Identify the maximum and minimum daily price ranges.
-* Use daily price ranges to understand historical price fluctuations.
+- Calculate average daily high-low price ranges.
+- Identify maximum and minimum daily price ranges.
+- Understand historical price fluctuations.
 
 ### 7. Company Comparison
 
 Compare all six companies based on:
 
-* Available date range
-* Average closing price
-* Highest closing price
-* Lowest closing price
+- Available date range.
+- Average closing price.
+- Highest closing price.
+- Lowest closing price.
 
 Closing prices are compared in their respective market price units. Differences in share prices alone do not indicate which company performed better.
-
-## 📊 Live Dashboard
-
-Explore the deployed Streamlit application:
-
-**[Open Stock Market Analysis Dashboard](https://rachapallirajeswari12-stock-market-analysis-app-k30tpp.streamlit.app/)**
-
-The dashboard provides an interactive interface for exploring stock market data and analytical results.
 
 ## 🗄️ SQL Analysis
 
 The SQL script contains queries for:
 
-* Data count verification
-* Date range analysis
-* Highest and lowest closing prices
-* Percentage change calculations
-* Positive and negative day counts
-* BUY/SELL/HOLD signal generation
-* Latest price trend analysis
-* Average closing price calculations
-* Year-wise price analysis
-* Trading volume analysis
-* Volatility calculations
-* Six-company comparison
-* Duplicate date and NULL value checks
+- Data count verification.
+- Date range analysis.
+- Highest and lowest closing prices.
+- Percentage change calculations.
+- Positive and negative day counts.
+- BUY/SELL/HOLD signal generation.
+- Latest price trend analysis.
+- Average closing price calculations.
+- Year-wise price analysis.
+- Trading volume analysis.
+- Volatility calculations.
+- Six-company comparison.
+- Duplicate date and NULL value checks.
 
-**SQL Script:** [`stock_market_analysis.sql`](stock_market_analysis.sql)
+**SQL Script:** `stock_market_analysis.sql`
 
 ## 📑 Project Presentation
 
 The project presentation summarizes the stock market analysis process, SQL techniques, visualizations, and key findings.
 
-**[View the Project Presentation](STOCK%20MARKET%20ANALYSIS.pptx)**
+**Presentation File:** `STOCK MARKET ANALYSIS.pptx`
 
-## 🚀 How to Run the Project Locally
+## 🚀 Live Dashboard
+
+**Explore the deployed application:**
+
+👉 https://rachapallirajeswari12-stock-market-analysis-app-k30tpp.streamlit.app/
+
+The dashboard allows users to interactively explore historical stock data, analyze company performance, examine trading trends, and download datasets.
+
+The application is deployed using **Streamlit Community Cloud**.
+
+## 💻 How to Run the Project Locally
 
 ### Step 1: Clone the Repository
 
@@ -160,21 +212,7 @@ cd stock-market-analysis
 pip install -r requirements.txt
 ```
 
-### Step 3: Set Up PostgreSQL
-
-1. Install PostgreSQL and open pgAdmin.
-2. Create a database for the project.
-3. Execute the SQL table creation statements from `stock_market_analysis.sql`.
-4. Import the corresponding CSV datasets into their respective tables.
-5. Configure the database connection securely in the application.
-
-### Step 4: Configure Database Credentials
-
-Use environment variables or Streamlit Secrets to store the database host, database name, username, and password. Do not hardcode passwords or upload credentials to GitHub.
-
-For Streamlit Cloud, configure the required secrets and use a remotely accessible PostgreSQL database. A local database running on your computer will not automatically be accessible from the deployed application.
-
-### Step 5: Run the Streamlit Application
+### Step 3: Run the Streamlit Application
 
 ```bash
 streamlit run app.py
@@ -182,24 +220,40 @@ streamlit run app.py
 
 The application will open in your local browser.
 
+### Step 4: PostgreSQL Database Analysis
+
+The SQL analysis can be performed separately using PostgreSQL and pgAdmin.
+
+- Create a PostgreSQL database.
+- Execute the SQL table creation statements.
+- Import the corresponding CSV datasets.
+- Run the SQL analysis queries.
+
+**Note:** The deployed Streamlit dashboard uses CSV datasets. A local PostgreSQL database is not directly accessible from Streamlit Cloud.
+
 ## 💡 Key Learnings
 
-* Writing SQL queries for structured financial data.
-* Performing data validation and exploratory analysis.
-* Using aggregate functions, conditional logic, and window functions.
-* Analyzing historical stock price movements.
-* Creating interactive visualizations with Plotly.
-* Building and deploying a Streamlit dashboard.
-* Presenting analytical results in a professional format.
+- Writing SQL queries for structured financial data.
+- Performing data validation and exploratory data analysis.
+- Using aggregate functions, conditional logic, and window functions.
+- Analyzing historical stock price movements.
+- Creating interactive visualizations using Plotly.
+- Building data-driven dashboards using Streamlit.
+- Deploying applications using Streamlit Community Cloud.
+- Presenting analytical results in a professional format.
 
 ## ⚠️ Disclaimer
 
-This project is intended for educational and analytical purposes only. The analysis is based on historical stock market data. The simple BUY/SELL/HOLD signals are not personalized investment advice and should not be used as the sole basis for financial decisions.
+This project is intended for educational and analytical purposes only. The analysis is based on historical stock market data.
+
+The simple BUY/SELL/HOLD signals are not personalized investment advice and should not be used as the sole basis for financial decisions.
 
 ## 👩‍💻 Author
 
-**Rajeswari Rachapalli**
+**Rachapalli Rajeswari**
 
-GitHub: [rachapallirajeswari12](https://github.com/rachapallirajeswari12)
+- **GitHub:** https://github.com/rachapallirajeswari12
+- **Project Repository:** https://github.com/rachapallirajeswari12/stock-market-analysis
+- **Live Application:** https://rachapallirajeswari12-stock-market-analysis-app-k30tpp.streamlit.app/
 
-Project Repository: [Stock Market Analysis](https://github.com/rachapallirajeswari12/stock-market-analysis)
+**Skills:** SQL | PostgreSQL | Python | Pandas | Streamlit | Plotly | Data Analysis | Data Visualization
